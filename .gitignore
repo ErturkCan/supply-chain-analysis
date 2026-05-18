@@ -1,0 +1,7 @@
+data/raw/
+data/processed/
+figures/*.png
+__pycache__/
+*.pyc
+.env
+.ipynb_checkpoints/
