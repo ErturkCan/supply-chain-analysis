@@ -1,32 +1,29 @@
-"""
-process_data.py — Clean and merge raw datasets for analysis.
-"""
-import pandas as pd
+"""Align two CSV time series on calendar month."""
+import argparse
 from pathlib import Path
-
-RAW_DIR       = Path("data/raw")
-PROCESSED_DIR = Path("data/processed")
-PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+import pandas as pd
 
 
-def merge_monthly_series():
-    shipments = pd.read_csv(RAW_DIR / "semiconductor_shipments.csv", parse_dates=["date"])
-    pmi       = pd.read_csv(RAW_DIR / "pmi.csv",                     parse_dates=["date"])
-
-    # Align on month (both are monthly)
-    df = pd.merge(shipments, pmi, on="date", how="inner")
-
-    # Month-over-month change in shipments
-    df["shipments_mom_pct"] = df["semiconductor_shipments_usd_m"].pct_change() * 100
-
-    # 3-month rolling average of PMI
-    df["pmi_3m_avg"] = df["pmi"].rolling(3).mean()
-
-    df = df.dropna()
-    df.to_csv(PROCESSED_DIR / "merged_monthly.csv", index=False)
-    print(f"Merged dataset: {len(df)} months → data/processed/merged_monthly.csv")
-    return df
+def merge_monthly_series(left, right, output):
+    frames = []
+    for path in (left, right):
+        frame = pd.read_csv(path, parse_dates=["date"])
+        frame["date"] = frame["date"].dt.to_period("M").dt.to_timestamp()
+        if frame["date"].duplicated().any():
+            raise ValueError(f"Multiple observations in a month: {path}; aggregate explicitly first")
+        frames.append(frame)
+    merged = pd.merge(*frames, on="date", how="inner", validate="one_to_one").sort_values("date")
+    path = Path(output)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    merged.to_csv(path, index=False)
+    return merged
 
 
 if __name__ == "__main__":
-    merge_monthly_series()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--left", required=True)
+    parser.add_argument("--right", required=True)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+    result = merge_monthly_series(args.left, args.right, args.output)
+    print(f"Saved {len(result)} aligned months to {args.output}")
