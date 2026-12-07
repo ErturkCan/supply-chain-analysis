@@ -1,6 +1,8 @@
 """Align two CSV time series on calendar month."""
+
 import argparse
 from pathlib import Path
+
 import pandas as pd
 
 

@@ -2,9 +2,10 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
+
 from scripts.fetch_data import fetch_fred_series
 from scripts.process_data import merge_monthly_series
-from scripts.queue_model import simulate_sorter
+from supply_chain.queueing import simulate_sorter
 
 
 class AnalysisTests(unittest.TestCase):

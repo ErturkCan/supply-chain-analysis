@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "supply-chain-analysis"
+version = "0.2.0"
+description = "Small supply chain models, a DuckDB SQL layer and Databricks notebooks, all on seeded synthetic data"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy==2.4.6",
+    "pandas==2.3.3",
+    "duckdb==2.0.1",
+]
+
+[project.optional-dependencies]
+notebooks = [
+    "matplotlib==3.11.2",
+    "ipykernel==7.4.0",
+    "nbconvert==7.17.2",
+]
+fetch = ["requests==2.34.2"]
+dev = [
+    "supply-chain-analysis[notebooks,fetch]",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+spark = [
+    "pyspark==4.3.0",
+    "pyarrow==26.0.1",
+]
+
+[tool.setuptools]
+packages = ["supply_chain"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.format]
+# Keep the Databricks source format (cell separators and MAGIC lines) exactly as Databricks writes it.
+exclude = ["databricks/*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Databricks notebooks get spark, dbutils and display from the runtime and import inside cells.
+"databricks/*.py" = ["F821", "E402", "I001", "E501"]
+# Notebooks put the repository root on sys.path before importing from it.
+"notebooks/*.ipynb" = ["E402"]
